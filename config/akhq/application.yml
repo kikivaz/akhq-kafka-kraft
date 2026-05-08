@@ -1,0 +1,103 @@
+micronaut:
+  server:
+    port: 8080
+  security:
+    enabled: true
+    token:
+      jwt:
+        signatures:
+          secret:
+            generator:
+              secret: "akhq-jwt-secret-change-in-production-min-32-chars"
+
+akhq:
+  # ── Kafka connections ──────────────────────────────────────────────────────
+  connections:
+    local-kraft:
+      properties:
+        bootstrap.servers: "localhost:9092"
+        # For TLS — uncomment and adjust:
+        # security.protocol: SSL
+        # ssl.truststore.location: /etc/akhq/ssl/truststore.jks
+        # ssl.truststore.password: changeit
+        # ssl.keystore.location: /etc/akhq/ssl/keystore.jks
+        # ssl.keystore.password: changeit
+
+      # Schema Registry — uncomment if you have one
+      # schema-registry:
+      #   url: "http://localhost:8081"
+      #   type: "confluent"
+
+      # Kafka Connect — uncomment if you have connect workers
+      # connect:
+      #   - name: "local-connect"
+      #     url: "http://localhost:8083"
+
+  # ── Pagination ────────────────────────────────────────────────────────────
+  topic:
+    replication: 1                # default replication factor shown in UI
+    retention: 86400000           # default retention (ms) shown in UI
+    partition: 3                  # default partition count shown in UI
+    internal-regexps:
+      - "^_.*"                    # hide internal topics by default
+      - "^.*\\.internal$"
+      - "^.*-changelog$"
+      - "^.*-repartition$"
+
+  pagination:
+    page-size: 25
+    threads: 16
+
+  # ── Consumer group poll ───────────────────────────────────────────────────
+  consumer-poll-timeout: 5000ms
+
+  # ── Security — local users ────────────────────────────────────────────────
+  security:
+    default-group: reader           # unauthenticated users see nothing
+
+    groups:
+      admin:
+        - role: topic/read
+        - role: topic/insert
+        - role: topic/delete
+        - role: topic/config/update
+        - role: group/read
+        - role: group/delete
+        - role: group/offsets/reset
+        - role: registry/read
+        - role: registry/insert
+        - role: registry/update
+        - role: registry/delete
+        - role: connect/read
+        - role: connect/insert
+        - role: connect/update
+        - role: connect/delete
+        - role: connect/state/update
+        - role: acls/read
+        - role: acls/insert
+        - role: acls/delete
+        - role: cluster/read
+
+      reader:
+        - role: topic/read
+        - role: group/read
+        - role: registry/read
+        - role: connect/read
+        - role: cluster/read
+
+    users:
+      - username: admin
+        password: "admin123"      # CHANGE IN PRODUCTION — use bcrypt hash
+        groups:
+          - admin
+
+      - username: readonly
+        password: "readonly123"   # CHANGE IN PRODUCTION
+        groups:
+          - reader
+
+  # ── UI customisation ──────────────────────────────────────────────────────
+  server:
+    access-log:
+      enabled: true
+      format: "%d{yyyy-MM-dd HH:mm:ss} [%t] %-5level %logger{36} - %msg%n"

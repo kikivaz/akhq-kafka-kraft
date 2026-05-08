@@ -1,0 +1,34 @@
+[Unit]
+Description=AKHQ — Kafka UI
+Documentation=https://akhq.io
+After=network.target kafka.service
+Wants=kafka.service
+
+[Service]
+Type=simple
+User=__AKHQ_USER__
+Group=__AKHQ_USER__
+
+WorkingDirectory=__AKHQ_INSTALL_DIR__
+
+Environment=JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+Environment=JAVA_OPTS="-Xmx512m -Xms256m -Dfile.encoding=UTF-8"
+Environment=MICRONAUT_CONFIG_FILES=__AKHQ_CONF_DIR__/application.yml
+
+ExecStart=/usr/bin/java \
+    ${JAVA_OPTS} \
+    -jar __AKHQ_INSTALL_DIR__/akhq.jar
+
+Restart=on-failure
+RestartSec=15s
+TimeoutStartSec=60
+
+# Resource limits
+LimitNOFILE=65536
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=akhq
+
+[Install]
+WantedBy=multi-user.target

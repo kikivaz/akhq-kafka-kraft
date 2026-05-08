@@ -1,0 +1,35 @@
+[Unit]
+Description=Apache Kafka (KRaft mode)
+Documentation=https://kafka.apache.org/documentation/
+After=network.target
+
+[Service]
+Type=simple
+User=__KAFKA_USER__
+Group=__KAFKA_USER__
+
+Environment=JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+Environment=KAFKA_HEAP_OPTS="-Xmx4G -Xms4G"
+Environment=KAFKA_JVM_PERFORMANCE_OPTS="-server -XX:+UseG1GC -XX:MaxGCPauseMillis=20 -XX:InitiatingHeapOccupancyPercent=35 -XX:+ExplicitGCInvokesConcurrent -Djava.awt.headless=true"
+Environment=KAFKA_JMX_OPTS="-Dcom.sun.management.jmxremote -Dcom.sun.management.jmxremote.authenticate=false -Dcom.sun.management.jmxremote.ssl=false -Dcom.sun.management.jmxremote.port=9999 -Dcom.sun.management.jmxremote.rmi.port=9999 -Djava.rmi.server.hostname=127.0.0.1"
+Environment=LOG_DIR=__KAFKA_LOG_DIR__
+
+ExecStart=__KAFKA_INSTALL_DIR__/bin/kafka-server-start.sh __KAFKA_INSTALL_DIR__/config/kraft/server.properties
+ExecStop=__KAFKA_INSTALL_DIR__/bin/kafka-server-stop.sh
+
+Restart=on-failure
+RestartSec=10s
+
+# Allow Kafka time to flush and drain on stop
+TimeoutStopSec=120
+
+# Resource limits
+LimitNOFILE=1048576
+LimitNPROC=65536
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=kafka
+
+[Install]
+WantedBy=multi-user.target
